@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+  <title>Cabaça · Chatbot DISTRO ANGOLA</title>
+  <!-- Google Fonts + Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at 10% 30%, #f3e8ff, #e0d4ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* CANVAS animado - efeito glass dinâmico */
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    /* container principal estilo glassmorphism */
+    .chat-app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 2rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.5);
+      transition: all 0.2s ease;
+    }
+
+    /* header */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.25rem 1.8rem;
+      border-bottom: 1px solid rgba(255,255,255,0.4);
+      background: rgba(255,255,255,0.2);
+      border-radius: 2rem 2rem 0 0;
+    }
+    .avatar {
+      background: linear-gradient(135deg, #a855f7, #c084fc);
+      width: 52px;
+      height: 52px;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 14px -6px rgba(0,0,0,0.2);
+    }
+    .avatar i {
+      font-size: 2rem;
+      color: white;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
+    }
+    .title h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(120deg, #2d1b4e, #6b21a5);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+    .title p {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #2e1065;
+      background: rgba(255,255,240,0.5);
+      display: inline-block;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      backdrop-filter: blur(2px);
+    }
+
+    /* corpo do chat */
+    .chat-messages {
+      height: 460px;
+      overflow-y: auto;
+      padding: 1.5rem 1.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      scroll-behavior: smooth;
+    }
+    /* custom scroll */
+    .chat-messages::-webkit-scrollbar {
+      width: 5px;
+    }
+    .chat-messages::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+    }
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: #a855f7;
+      border-radius: 10px;
+    }
+
+    /* messages bubbles */
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .user-message {
+      align-self: flex-end;
+    }
+    .bot-message {
+      align-self: flex-start;
+    }
+    .bubble {
+      padding: 0.8rem 1.2rem;
+      border-radius: 1.8rem;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      font-weight: 500;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      word-break: break-word;
+    }
+    .user-message .bubble {
+      background: #8b5cf6;
+      color: white;
+      border-bottom-right-radius: 0.4rem;
+      background: linear-gradient(125deg, #8b5cf6, #a855f7);
+    }
+    .bot-message .bubble {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(4px);
+      color: #1e1a2f;
+      border-bottom-left-radius: 0.4rem;
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+    .timestamp {
+      font-size: 0.65rem;
+      margin: 0.3rem 0.6rem 0;
+      opacity: 0.6;
+      font-weight: 500;
+    }
+
+    /* sugestões (chips) */
+    .suggestions-area {
+      padding: 0.6rem 1.8rem 1rem 1.8rem;
+    }
+    .suggestions-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #3b0764;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .suggestions-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+    .suggestion-chip {
+      background: rgba(255,255,245,0.6);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 40px;
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #2c1a4e;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .suggestion-chip i {
+      font-size: 0.75rem;
+      color: #8b5cf6;
+    }
+    .suggestion-chip:hover {
+      background: #8b5cf6;
+      color: white;
+      border-color: white;
+      transform: scale(1.02);
+    }
+    .suggestion-chip:hover i {
+      color: white;
+    }
+
+    /* input area */
+    .input-panel {
+      padding: 0.5rem 1.8rem 1.6rem 1.8rem;
+    }
+    .input-wrapper {
+      display: flex;
+      gap: 0.8rem;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(8px);
+      border-radius: 60px;
+      padding: 0.3rem 0.3rem 0.3rem 1.2rem;
+      border: 1px solid rgba(255,255,255,0.7);
+      transition: all 0.2s;
+    }
+    .input-wrapper input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 0.8rem 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      outline: none;
+      color: #1f0a3d;
+    }
+    .input-wrapper input::placeholder {
+      color: #4c3b6e;
+      font-weight: 400;
+    }
+    .input-wrapper button {
+      background: linear-gradient(145deg, #8b5cf6, #7c3aed);
+      border: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      color: white;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .input-wrapper button:hover {
+      transform: scale(0.96);
+      background: #6d28d9;
+    }
+    footer {
+      padding: 0.8rem 1.8rem 1.2rem;
+      text-align: center;
+      font-size: 0.7rem;
+      border-top: 1px solid rgba(255,255,255,0.3);
+      color: #2c1a4e;
+      font-weight: 500;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 680px) {
+      body {
+        padding: 0.8rem;
+      }
+      .chat-messages {
+        height: 400px;
+        padding: 1rem;
+      }
+      .message {
+        max-width: 90%;
+      }
+      .suggestions-flex {
+        gap: 0.5rem;
+      }
+      .suggestion-chip {
+        font-size: 0.7rem;
+        padding: 0.4rem 0.9rem;
+      }
+      .chat-header {
+        padding: 1rem 1.2rem;
+      }
+      .title h1 {
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="chat-app">
+  <div class="chat-header">
+    <div class="avatar">
+      <i class="fas fa-robot"></i>
+    </div>
+    <div class="title">
+      <h1>Cabaça <span style="font-weight: 400; font-size: 0.9rem;">⚡ chatbot</span></h1>
+      <p><i class="fas fa-headset"></i> DISTRO ANGOLA STRIKINGLY</p>
+    </div>
+  </div>
+
+  <div class="chat-messages" id="chatMessages">
+    <!-- mensagens serão injetadas -->
+  </div>
+
+  <div class="suggestions-area">
+    <div class="suggestions-title">
+      <i class="fas fa-lightbulb"></i> PERGUNTAS SUGERIDAS
+    </div>
+    <div class="suggestions-flex" id="suggestionsContainer">
+      <!-- chips gerados dinamicamente -->
+    </div>
+  </div>
+
+  <div class="input-panel">
+    <div class="input-wrapper">
+      <input type="text" id="userInput" placeholder="Digite sua dúvida... Ex: como faço para sacar?" autocomplete="off">
+      <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+  <footer>
+    <i class="fas fa-shield-alt"></i> Atendimento inteligente · Distribuição musical em Angola
+  </footer>
+</div>
+
+<script>
+  // --------------------- CONFIGURAÇÕES DO CHATBOT "CABAÇA" -------------------------
+  // Função principal de matching com base em palavras-chave (case insensitive)
+  // Mapeamento de respostas detalhadas conforme especificação + extras da plataforma
+
+  function getBotReply(userMsg) {
+    const msg = userMsg.toLowerCase().trim();
+    
+    // 1) PLATAFORMAS, STREAMING, DOWNLOADS (match com palavras chave principais + Deezer, Spotify etc)
+    const plataformasKeywords = ['tiktok', 'meta', 'facebook store', 'instagram store', 'youtube content id', 'plataformas', 'streaming', 'downloads', 'distribuem', 'plataforma'];
+    if (plataformasKeywords.some(kw => msg.includes(kw))) {
+      return `🎧 A DISTRO ANGOLA STRIKINGLY distribui para MAIS DE 50 PLATAFORMAS de streaming e downloads!  
+✨ Resumo: Spotify, Apple Music, TikTok, YouTube, Meta (Facebook Store , Instagram Store & WhatsApp Store), Deezer, Amazon Music, Pandora, Anghami, Tidal, Boomplay, YouTube Music, YouTube Content ID + outras 38 plataformas globais.  
+📀 Sua música chega ao mundo inteiro!`;
+    }
+    
+    // 2) PAGAMENTO / ROYALTIES / RELATÓRIOS / ARTISTAS (Royalties em Kz)
+    const pagamentoKeywords = ['pagamento', 'royalties', 'relatórios', 'relatorio', 'kwanzas', 'express', 'unitel money', 'quanto recebo', '80%', 'quanto', '20%', 'ganhos'];
+    if (pagamentoKeywords.some(kw => msg.includes(kw))) {
+      return `💰 Pagamento em KWANZAS! A DISTRO ANGOLA paga os royalties gerados diretamente em moeda nacional.  
+📊 Entregamos relatórios detalhados de streams e downloads assim que suas músicas são reproduzidas.  
+📌 Modelo: Ficamos com 20% dos royalties pagos pelas plataformas → 80% fica para VOCÊ.  
+💸 Transferência via Expresso ou Unitel Money. Relatórios transparentes sempre à mão.`;
+    }
+    
+    // 3) PERFIL DE ARTISTA / FOR ARTIST / OAC / OFFICIAL ARTIST CHANNEL / CANAL
+    const perfilKeywords = ['for artist', 'amp', 'oac', 'for creator', 'perfil de artista', 'canal de artista', 'official artist channel', 'verificado', 'nota de lado', 'marca de verificação'];
+    if (perfilKeywords.some(kw => msg.includes(kw))) {
+      return `🎭 Acesso a perfis profissionais:  
+✅ Spotify for Artists, Apple Music for Artists, Tidal for Artists, Deezer for Creator, Amazon Music for Artists, Anghami for Creator, Boomplay for Artist e Pandora Creator AMP: PRECISAS de no mínimo **3 lançamentos** pela DISTRO ANGOLA.  
+⭐ Official Artist Channel (OAC) no YouTube + selo de nota musical que é a verificação ao lado do seu nome: para obte precisas no mínimo de **5 lançamentos** pela nossa plataforma.  
+💡 Dica: Quanto mais lançamentos, mais ferramentas de artista você desbloqueia!`;
+    }
+
+    // 4) SOUNDCLOUD / MONETIZAÇÃO
+    if (msg.includes('soundcloud') || msg.includes('monetização')) {
+      return `🎧 SoundCloud: Não distribuímos músicas diretamente na SoundCloud, mas **ajudamos a monetizar** no nosso perfil ou no teu!  
+📌 Passo a passo: Inscreva-te em https://distroangola.github.io/app, aguarda aprovação e abre um Ticket solicitando monetização no SoundCloud. Nossa equipe auxilia! 🚀`;
+    }
+    
+    // 5) PLANOS, PREÇOS, ASSINATURA, PAGAR LANÇAMENTO, BLOQUEIO INTELIGENTE
+    const planosKeywords = ['plano', 'planos', 'assinatura', 'premium', 'standard', 'pagar lançamento', 'bloqueio', 'preço', 'custo', 'quanto custa', 'single', 'ep', 'álbum', 'álbum', 'mixtape', 'gratis', 'free', 'lançamento avulso'];
+    if (planosKeywords.some(kw => msg.includes(kw))) {
+      return `📦 **Modelo de Negócio DISTRO ANGOLA**  
+🎁 **FREE**: 1º lançamento GRÁTIS (qualquer tipo, seja um single, Ep ou Album). Após isso, sistema bloqueia novos envios até escolher:  
+💸 **Pague por lançamento**:  
+ • Single → 2.000 Kz  
+ • EP (até 6 músicas) → 5.000 Kz  
+ • Álbum/Mixtape (7+ músicas) → 7.000 Kz  
+📆 **Planos**:  
+ 🔹 STANDARD: 6 lançamentos em 3 meses → 10.000 Kz  
+ 🔹 PREMIUM: 12 lançamentos em 6 meses → 20.000 Kz  
+💳 Pagamento via Express (956545063) + envio de comprovativo para ativação manual.`;
+    }
+    
+    // 6) NOVO LANÇAMENTO / UPLOAD DE MÚSICA / ENVIAR MÚSICA (metadados, validações)
+    const uploadKeywords = ['lançamento', 'enviar música', 'upload', 'submeter', 'como lançar', 'single', 'ep', 'álbum', 'requisitos', 'capa', 'arquivo', 'mp3', 'metadados', 'créditos'];
+    if (uploadKeywords.some(kw => msg.includes(kw))) {
+      return `🎙️ **Novo Lançamento (Upload)**  
+📌 Tipos: Single (1 música), EP (até 6 faixas obrigatórias), Álbum/Mixtape (7 a 30 faixas).  
+📂 Arquivos: Áudio MP3 (máx 10MB) + Capa JPG/PNG (3000x3000px).  
+✍️ Metadados: Gênero, idioma, conteúdo explícito, créditos (artista, feat, gravadora, produtor, compositor, letrista).  
+📅 Data de criação e lançamento, direitos autorais (© e ℗), sample, remix.  
+✅ Validação automática de todos os campos obrigatórios. Após enviar, vai para análise.`;
+    }
+    
+    // 7) ESTATÍSTICAS, STREAMS, DOWNLOADS, PAÍSES
+    const statsKeywords = ['estatísticas', 'streams', 'downloads', 'total de streams', 'países', 'relatório de streams', 'visualizações'];
+    if (statsKeywords.some(kw => msg.includes(kw))) {
+      return `📈 **Painel Estatísticas**:  
+✅ Total de streams acumulados  
+✅ Total de downloads  
+✅ Países TOP: Angola 🇦🇴, Portugal 🇵🇹, Brasil 🇧🇷  
+Acompanhe em tempo real os números das suas músicas no dashboard.`;
+    }
+    
+    // 8) GANHOS E SAQUE (saldo, mínimo 50k, referência)
+    const saqueKeywords = ['sacar', 'saque', 'ganhos', 'saldo', 'transferência', 'levantar', 'minimo', '50.000', 'referência', 'expresso', 'unitel'];
+    if (saqueKeywords.some(kw => msg.includes(kw))) {
+      return `💵 **Saque de Royalties**  
+💰 Seu saldo acumulado fica disponível. Para solicitar saque: saldo mínimo de **50.000 Kz**.  
+📌 Preencha: valor, referência com 9 dígitos (formato 000.000.000) e método (Expresso ou Unitel Money).  
+⏱️ Pagamento manual efetuado em até **72 horas**. Histórico de ganhos por plataforma disponível no menu Ganhos.`;
+    }
+    
+    // 9) TICKET DE SUPORTE (edições, exclusões, suporte)
+    const ticketKeywords = ['ticket', 'suporte', 'editar lançamento', 'excluir música', 'chamado', 'problema', 'ajuda', 'abrir ticket', 'alterar catálogo'];
+    if (ticketKeywords.some(kw => msg.includes(kw))) {
+      return `🎫 **Sistema de Ticket** (atendimento personalizado)  
+Caso precise editar ou excluir um lançamento que já está em análise/publicado, abra um ticket automaticamente via área "Catálogo".  
+Também use tickets para: dúvidas gerais, pedidos de monetização no SoundCloud, alterações de metadados.  
+Nossa equipe responde rapidamente.`;
+    }
+    
+    // 10) PROMOÇÃO / SMARTLINK / LETRAS / AFILIAÇÃO EDITORA E GRAVADORA
+    const promocaoKeywords = ['promoção', 'smartlink', 'letras', 'afiliação', 'editora', 'gravadora', 'distribuição de letras', 'link único', 'ferramentas promocionais'];
+    if (promocaoKeywords.some(kw => msg.includes(kw))) {
+      return `✨ **Ferramentas Promocionais DISTRO ANGOLA**  
+1️⃣ **Distribuição de Letras**: Enviamos as letras para +20 sites (M Letras, Lyrics, etc.) — destaque no Google.  
+2️⃣ **Afiliação Editora**: Receba royalties de composição (cadastro com BI).  
+3️⃣ **Afiliação Gravadora**: Royalties de gravação.  
+4️⃣ **SMARTLINK**: Gere um link único com TODAS as plataformas da sua música lançada pela distribuidora. Basta inserir o título da música. 🎯`;
+    }
+    
+    // 11) CADASTRO / APROVAÇÃO DE ARTISTA
+    const cadastroKeywords = ['cadastro', 'criar conta', 'registro', 'aprovação', 'redes sociais', 'análise manual', 'conta recusada'];
+    if (cadastroKeywords.some(kw => msg.includes(kw))) {
+      return `📝 **Cadastro de Artista**  
+Preencha nome artístico, e-mail, senha, links das redes (Facebook, Instagram, SoundCloud, YouTube).  
+🔍 A conta passa por análise de presença profissional (manual).  
+✅ Se aprovado → acesso total ao sistema e envio de música.  
+❌ Se recusado → conta excluída automaticamente. Reforce seu material artístico!`;
+    }
+    
+    // 12) SOBRE DIFERENÇA SINGLE/EP/ÁLBUM, DIREITOS AUTORAIS
+    if (msg.includes('diferença') || (msg.includes('single') && msg.includes('ep')) || (msg.includes('mixtape'))) {
+      return `🎵 **Single**: 1 faixa.  
+📀 **EP**: até 6 faixas (todas obrigatórias).  
+💿 **Álbum/Mixtape**: mínimo 7 músicas e até 30.  
+Cada tipo tem preço diferenciado no modelo pague-por-lançamento.`;
+    }
+    
+    // 13) COPYRIGHT / SAMPLE / REMIX
+    if (msg.includes('copyright') || msg.includes('direitos autorais') || msg.includes('sample') || msg.includes('remix')) {
+      return `©️ Direitos autorais (© e ℗) são preenchidos durante o upload. Se sua música contém sample ou instrumental livre, ou é remix, avise nos metadados. Nossa equipe verifica a elegibilidade para distribuição.`;
+    }
+    
+    // FALLBACK padrão (quando nenhuma keyword acima casar)
+    return `🤖 Desculpe, não tenho informação sobre este assunto, essas palavras não foram adicionadas na minha base de dados. Crie uma conta na DISTRO ANGOLA STRIKINGLY e fale com pessoas reais por meio de ticket — eles irão responder tudo e qualquer dúvida. ✨ |
+🚀 Acesse nosso site para mais suporte.`;
+  }
+  
+  // ------------------ UI DO CHAT ------------------
+  const messagesContainer = document.getElementById('chatMessages');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  
+  // Lista de perguntas sugeridas (alinhadas com as principais duvidas)
+  const suggestionsList = [
+    { text: "📱 Quais plataformas de streaming?", icon: "fab fa-spotify" },
+    { text: "💰 Como funcionam os royalties em Kz?", icon: "fas fa-coins" },
+    { text: "🎤 Como ter perfil Spotify for Artists?", icon: "fas fa-user-check" },
+    { text: "🎧 Monetização no SoundCloud?", icon: "fab fa-soundcloud" },
+    { text: "📦 Quais os planos e preços?", icon: "fas fa-tag" },
+    { text: "🎙️ Como lançar um single ou EP?", icon: "fas fa-microphone-alt" },
+    { text: "📊 Estatísticas e streams", icon: "fas fa-chart-line" },
+    { text: "💸 Saque mínimo e transferência", icon: "fas fa-money-bill-wave" },
+    { text: "🎫 Abrir ticket de suporte?", icon: "fas fa-ticket-alt" },
+    { text: "✨ Smartlink e promoções", icon: "fas fa-magic" }
+  ];
+  
+  // funções auxiliares
+  function addMessage(text, isUser) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    // suporte para quebras de linha, emojis e formatação simples
+    bubble.innerHTML = text.replace(/\n/g, '<br>');
+    const timeSpan = document.createElement('div');
+    timeSpan.className = 'timestamp';
+    const now = new Date();
+    timeSpan.innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    messageDiv.appendChild(bubble);
+    messageDiv.appendChild(timeSpan);
+    messagesContainer.appendChild(messageDiv);
+    // scroll automático
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  }
+  
+  function sendMessage(messageText) {
+    if (!messageText.trim()) return;
+    // Adiciona mensagem do usuário
+    addMessage(messageText, true);
+    // Processa resposta do bot (delay natural)
+    setTimeout(() => {
+      const reply = getBotReply(messageText);
+      addMessage(reply, false);
+    }, 200);
+  }
+  
+  // Eventos de envio
+  function handleSend() {
+    const msg = userInput.value.trim();
+    if (msg === "") return;
+    sendMessage(msg);
+    userInput.value = "";
+    userInput.focus();
+  }
+  
+  sendBtn.addEventListener('click', handleSend);
+  userInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') handleSend();
+  });
+  
+  // Preencher sugestões clicáveis
+  const suggestionsContainer = document.getElementById('suggestionsContainer');
+  suggestionsList.forEach(sugg => {
+    const chip = document.createElement('div');
+    chip.className = 'suggestion-chip';
+    chip.innerHTML = `<i class="${sugg.icon}"></i> ${sugg.text}`;
+    chip.addEventListener('click', () => {
+      // preenche o input e envia automaticamente
+      userInput.value = sugg.text;
+      handleSend();
+    });
+    suggestionsContainer.appendChild(chip);
+  });
+  
+  // Mensagem de boas-vindas
+  function welcomeMessage() {
+    addMessage(`Olá! Eu sou o **Cabaça**, assistente virtual da **DISTRO ANGOLA STRIKINGLY** 🎵✨  
+Posso tirar dúvidas sobre distribuição de música, planos, pagamentos, perfis de artista, SoundCloud e muito mais.  
+Selecione uma pergunta acima ou digite a sua!`, false);
+  }
+  
+  welcomeMessage();
+  
+  // --------------------- CANVAS ANIMADO (GLASSMORPHISM DINÂMICO) ---------------------
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  
+  function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  
+  // particulas/bolhas suaves
+  let particles = [];
+  const PARTICLE_COUNT = 35;
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: Math.random() * 35 + 15,
+      alpha: Math.random() * 0.2 + 0.05,
+      speedX: (Math.random() - 0.5) * 0.3,
+      speedY: (Math.random() - 0.5) * 0.2,
+    });
+  }
+  
+  function drawCanvas() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+    // gradiente base suave (transparente para realçar glass)
+    const grad = ctx.createLinearGradient(0, 0, width*0.8, height);
+    grad.addColorStop(0, 'rgba(200, 180, 250, 0.25)');
+    grad.addColorStop(1, 'rgba(165, 120, 220, 0.2)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+    
+    // desenhar círculos flutuantes estilo neon-lilás
+    for (let p of particles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(160, 120, 230, ${p.alpha * 0.5})`;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(p.x-2, p.y-2, p.radius*0.4, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(216, 180, 254, 0.25)`;
+      ctx.fill();
+      
+      // mover
+      p.x += p.speedX;
+      p.y += p.speedY;
+      if (p.x < -p.radius) p.x = width + p.radius;
+      if (p.x > width + p.radius) p.x = -p.radius;
+      if (p.y < -p.radius) p.y = height + p.radius;
+      if (p.y > height + p.radius) p.y = -p.radius;
+    }
+    requestAnimationFrame(drawCanvas);
+  }
+  
+  drawCanvas();
+  
+  // adicional: previnir submit com input vazio
+  document.querySelector('.input-wrapper input').addEventListener('blur', () => {});
+</script>
+</body>
+</html>
